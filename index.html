@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Expiry Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { serif: ['"Instrument Serif"', 'serif'], sans: ['Inter', 'sans-serif'] },
+                    colors: { noir: { 900: '#0A0A0A', 800: '#171717', 700: '#262626', label: '#A1A1AA', paper: '#FAFAFA' } }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0A0A0A;
+            color: #FAFAFA;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .grain::before {
+            content: "";
+            position: fixed;
+            top: -150%;
+            left: -150%;
+            width: 300%;
+            height: 300%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Ffilter id='n'%3E%3FfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3'/%3E%3F/filter%3E%3Frect width='100%25' height='100%25' filter='url(%23n)'/%3E%3F/svg%3E");
+            opacity: 0.04;
+            pointer-events: none;
+            z-index: 99;
+            animation: g 8s steps(10) infinite;
+        }
+
+        @keyframes g {
+
+            0%,
+            100% {
+                transform: translate(0, 0)
+            }
+
+            10% {
+                transform: translate(-5%, -10%)
+            }
+
+            50% {
+                transform: translate(-15%, 10%)
+            }
+        }
+
+        .serif {
+            font-family: 'Instrument Serif', serif;
+        }
+
+        .ledger-row {
+            border-bottom: 1px solid #1a1a1a;
+            transition: all 0.3s ease;
+        }
+
+        .ledger-row:hover {
+            background: #0f0f0f;
+        }
+
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0A0A0A;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #262626;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 99px;
+            display: inline-block;
+            margin-right: 12px;
+            transition: transform 0.3s ease;
+        }
+
+        .group:hover .status-dot {
+            transform: scale(1.5);
+        }
+    </style>
+</head>
+
+<body class="grain p-8 md:p-16 lg:p-24 selection:bg-white/20">
+    <div class="max-w-5xl mx-auto">
+        <header class="flex justify-between items-end mb-20">
+            <div class="space-y-4">
+                <h1 class="text-7xl serif italic leading-none text-noir-paper">Food Expiry Tracker</h1>
+                <div class="flex gap-8 text-[10px] uppercase tracking-[0.3em] text-noir-label font-medium">
+                    <div class="flex gap-6">
+                        <span>Total: <b id="statTotal" class="text-white">0</b></span>
+                        <span>Urgent: <b id="statUrgent" class="text-amber-500">0</b></span>
+                        <span>Expired: <b id="statExpired" class="text-red-500">0</b></span>
+                    </div>
+                </div>
+            </div>
+            <button onclick="openModal()"
+                class="text-[10px] uppercase tracking-widest border border-noir-700 px-8 py-3 hover:bg-white hover:text-black transition-all font-bold">Add
+                Entry</button>
+        </header>
+
+        <div
+            class="grid grid-cols-12 gap-4 pb-6 border-b border-noir-700 text-[10px] uppercase tracking-widest text-noir-label font-black opacity-30">
+            <div class="col-span-9">Inventory Item</div>
+            <div class="col-span-2">Expiration</div>
+        </div>
+
+        <div id="itemList" class="divide-y divide-noir-800">
+        </div>
+    </div>
+
+    <div id="modal" class="fixed inset-0 bg-black/90 backdrop-blur-lg hidden z-50 items-center justify-center p-6">
+        <div class="bg-noir-900 border border-noir-800 p-12 w-full max-w-xl shadow-2xl">
+            <div class="flex justify-between items-start mb-12">
+                <h2 id="modalTitle" class="text-5xl serif italic text-noir-paper">New Entry</h2>
+                <button onclick="closeModal()" class="text-noir-label hover:text-white transition-colors">✕</button>
+            </div>
+            <form id="itemForm" class="space-y-12">
+                <input type="hidden" id="itemId">
+
+                <div class="space-y-2">
+                    <label class="text-[10px] uppercase tracking-widest text-noir-label block">Item Name</label>
+                    <input type="text" id="name" placeholder="Enter Name" required
+                        class="w-full bg-transparent border-b border-noir-700 py-3 outline-none focus:border-white serif text-2xl transition-all text-noir-paper">
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-[10px] uppercase tracking-widest text-noir-label block">Expiry Date</label>
+                    <input type="date" id="expiry" required
+                        class="w-full bg-transparent border-b border-noir-700 py-3 outline-none text-xs text-noir-paper">
+                </div>
+
+                <div class="flex gap-6 pt-6">
+                    <button type="button" onclick="closeModal()"
+                        class="flex-1 border border-noir-700 py-4 uppercase text-[10px] tracking-widest hover:bg-noir-800 transition-colors">Cancel</button>
+                    <button type="submit" id="submitBtn"
+                        class="flex-1 bg-white text-black py-4 uppercase text-[10px] tracking-widest font-black hover:bg-zinc-200 transition-colors">Add
+                        Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast"
+        class="fixed bottom-12 left-1/2 -translate-x-1/2 bg-white text-black text-[10px] uppercase tracking-widest px-10 py-3 rounded-full hidden z-[100] font-black shadow-2xl">
+    </div>
+
+    <script>
+        const API = 'http://localhost:8080/api/items';
+        let items = [];
+
+        async function load() {
+            try {
+                const res = await fetch(API);
+                if (!res.ok) throw new Error('CORS or Connection Error');
+                items = await res.json() || [];
+                render();
+            } catch (e) {
+                console.error(e);
+                showToast('Database Offline');
+            }
+        }
+
+        function render() {
+            const list = document.getElementById('itemList');
+            let urgent = 0, expired = 0;
+
+            if (items.length === 0) {
+                list.innerHTML = `<div class="py-20 text-center serif italic text-noir-label text-2xl opacity-30">No database entries found.</div>`;
+            } else {
+                list.innerHTML = items.sort((a, b) => new Date(a.expiry) - new Date(b.expiry)).map(it => {
+                    const diff = Math.ceil((new Date(it.expiry) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+                    if (diff < 0) expired++; else if (diff <= 3) urgent++;
+                    const color = diff < 0 ? '#ef4444' : diff <= 3 ? '#fbbf24' : '#10b981';
+
+                    return `
+                    <div class="ledger-row grid grid-cols-12 gap-4 py-10 group items-center">
+                        <div class="col-span-9 flex items-center">
+                            <span class="status-dot" style="background:${color}; box-shadow: 0 0 10px ${color}66"></span>
+                            <span class="text-3xl serif group-hover:italic transition-all duration-500 text-noir-paper">${it.name}</span>
+                        </div>
+                        <div class="col-span-2 text-xs text-noir-label group-hover:text-white transition-colors">${it.expiry}</div>
+                        <div class="col-span-1 flex justify-end gap-6 opacity-0 group-hover:opacity-100 transition-all duration-300">
+                            <button onclick="editItem(${it.id})" class="text-noir-label hover:text-white transition-colors">✎</button>
+                            <button onclick="deleteItem(${it.id})" class="text-noir-label hover:text-red-500 transition-colors">✕</button>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            document.getElementById('statTotal').innerText = items.length;
+            document.getElementById('statUrgent').innerText = urgent;
+            document.getElementById('statExpired').innerText = expired;
+        }
+
+        document.getElementById('itemForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('itemId').value;
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true; btn.innerText = 'Syncing...';
+
+            const data = {
+                name: document.getElementById('name').value,
+                expiry: document.getElementById('expiry').value
+            };
+
+            try {
+                const method = id ? 'PUT' : 'POST';
+                const url = id ? `${API}/${id}` : API;
+                const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (res.ok) {
+                    showToast(id ? 'Updated' : 'Added');
+                    closeModal(); load();
+                } else { throw new Error('SQL Error'); }
+            } catch (e) {
+                showToast('Sync Failed');
+            } finally {
+                btn.disabled = false; btn.innerText = 'Add Item';
+            }
+        };
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg; t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 3000);
+        }
+
+        const openModal = () => { document.getElementById('modal').style.display = 'flex'; document.body.style.overflow = 'hidden'; }
+        const closeModal = () => {
+            document.getElementById('modal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+            document.getElementById('itemForm').reset();
+            document.getElementById('itemId').value = '';
+            document.getElementById('modalTitle').innerText = 'New Entry';
+        };
+
+        function editItem(id) {
+            const it = items.find(i => i.id === id);
+            document.getElementById('itemId').value = it.id;
+            document.getElementById('name').value = it.name;
+            document.getElementById('expiry').value = it.expiry;
+            document.getElementById('modalTitle').innerText = 'Amend Entry';
+            openModal();
+        }
+
+        async function deleteItem(id) {
+            try {
+                const res = await fetch(`${API}/${id}`, { method: 'DELETE' });
+                if (res.ok) { showToast('Erased'); load(); }
+            } catch (e) { showToast('Error'); }
+        }
+        load();
+    </script>
+</body>
+
+</html>
